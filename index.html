@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>Wheelchair Football</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07130f;font-family:Inter,Arial,sans-serif;color:#fff;touch-action:none}canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:0;pointer-events:none}.topbar{position:absolute;left:50%;top:22px;transform:translateX(-50%);display:flex;align-items:center;gap:22px;height:68px;padding:0 20px;background:rgba(4,18,14,.82);border:1px solid rgba(255,255,255,.12);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);backdrop-filter:blur(12px)}
+.team{display:flex;align-items:center;gap:10px}.team-name{font-size:11px;font-weight:900;letter-spacing:2px}.crest{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:950;font-size:14px}.crest.red{background:#ef5b45}.crest.teal{background:#1db4a6}.score{font-size:36px;font-weight:950;letter-spacing:3px}.clock{font-size:12px;font-weight:900;letter-spacing:2px;color:#bac9c4;border-left:1px solid rgba(255,255,255,.12);border-right:1px solid rgba(255,255,255,.12);padding:8px 16px}
+#brand{position:absolute;left:28px;top:24px;font-weight:950;font-size:13px;letter-spacing:3px;text-shadow:0 2px 10px rgba(0,0,0,.5)}#brand b{color:#e8f352}
+#round{position:absolute;right:28px;top:30px;text-align:right;font-size:11px;font-weight:900;letter-spacing:2px;color:#becbc7}
+#action{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);font-size:12px;font-weight:900;letter-spacing:2px;color:#f7fbf8;background:rgba(5,18,15,.72);border:1px solid rgba(255,255,255,.12);border-radius:30px;padding:12px 18px;opacity:0;transition:.25s}#action.show{opacity:1}
+#intro{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(150deg,rgba(5,15,12,.15),rgba(5,15,12,.75));backdrop-filter:blur(2px);pointer-events:auto;transition:.45s}#intro.hidden{opacity:0;pointer-events:none}.card{width:min(520px,calc(100% - 40px));text-align:center;background:rgba(5,21,16,.9);border:1px solid rgba(255,255,255,.13);border-radius:24px;padding:38px 38px 30px;box-shadow:0 30px 100px rgba(0,0,0,.45)}
+.kicker{color:#e8f352;font-size:11px;font-weight:950;letter-spacing:4px}.card h1{font-size:48px;line-height:.92;margin:16px 0 14px;letter-spacing:-2px}.card p{color:#bed0c8;line-height:1.6;font-size:14px;margin:0 auto 24px;max-width:390px}.play{border:0;border-radius:12px;background:#e8f352;color:#102016;font-size:13px;font-weight:950;letter-spacing:1.5px;padding:16px 34px;cursor:pointer;box-shadow:0 10px 30px rgba(232,243,82,.18)}.keys{display:flex;justify-content:center;gap:16px;margin-top:22px}.keyset{font-size:10px;color:#91a59d;font-weight:800}.keyset b{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:4px;border:1px solid rgba(255,255,255,.18);border-radius:7px;color:#fff;background:rgba(255,255,255,.06)}
+#touch{display:none;position:absolute;inset:0}.stick{position:absolute;left:22px;bottom:24px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);pointer-events:auto}.knob{position:absolute;width:62px;height:62px;left:44px;top:44px;border-radius:50%;background:rgba(232,243,82,.78);box-shadow:0 8px 20px rgba(0,0,0,.25)}.boost{position:absolute;right:28px;bottom:48px;width:92px;height:92px;border-radius:50%;background:#e8f352;color:#102016;border:0;font-size:11px;font-weight:950;letter-events:2px;pointer-events:auto}
+@media(max-width:700px){.topbar{top:12px;height:58px;gap:10px;padding:0 12px}.score{font-size:28px}.team-name{display:none}.crest{width:32px;height:32px}.clock{padding:7px 8px}.card h1{font-size:39px}.card{padding:30px 22px}.keys{display:none}#brand{top:82px;left:16px}#round{top:82px;right:16px}#touch{display:block}.topbar{z-index:5}}
+</style>
+</head><body>
+<canvas id="game"></canvas>
+<div id="hud"><div id="brand"><b>●</b> POWER FIVE</div><div id="round">MATCH DAY · 04</div>
+<div class="topbar"><div class="team"><div class="crest red">FAL</div><div class="team-name">FALCONS</div></div><div class="score"><span id="hs">0</span> : <span id="as">0</span></div><div class="team"><div class="team-name">TYPHOON</div><div class="crest teal">TYP</div></div><div class="clock" id="clock">1:30</div></div>
+<div id="action">PRESS <b>SPACE</b> TO SHOOT</div><div id="touch"><div class="stick" id="stick"><div class="knob" id="knob"></div></div><button class="boost" id="boost">SHOT</button></div>
+</div>
+<div id="intro"><div class="card"><div class="kicker">WHEELCHAIR FOOTBALL</div><h1>OWN THE<br/>COURT.</h1><p>Find the angle. Hit the boost. Be first to three goals.</p><button class="play" id="play">START MATCH</button><div class="keys"><div class="keyset"><b>W</b><b>A</b><b>S</b><b>D</b> MOVE</div><div class="keyset"><b>SPACE</b> SHOOT</div></div></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,DPR;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')shoot();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let started=false,paused=true,hs=0,as=0,time=90,ball={x:0,y:0,vx:0,vy:0,r:13,owner:null},players=[];
+const red='#ef654f',teal='#1db8a6',yellow='#edf36a';
+function resetBall(dir=0){ball.x=0;ball.y=0;ball.vx=0;ball.vy=0;ball.owner=null;}
+function resetMatch(){hs=0;as=0;time=90;resetBall();players=[{x:-180,y:-55,vx:0,vy:0,a:0,team:'red',ai:false},{x:-260,y:90,vx:0,vy:0,a:0,team:'red',ai:true},{x:-260,y:-130,vx:0,vy:0,a:0,team:'red',ai:true},{x:180,y:55,vx:0,vy:0,a:0,team:'teal',ai:true},{x:260,y:-90,vx:0,vy:0,a:0,team:'teal',ai:true},{x:260,y:130,vx:0,vy:0,a:0,team:'teal',ai:true}];updateScore()}
+resetMatch();
+function updateScore(){document.getElementById('hs').textContent=hs;document.getElementById('as').textContent=as}
+function shoot(){if(!started||paused)return;let p=players[0];if(ball.owner===p||dist(p,ball)<32){ball.owner=null;let dx=1,dy=-0.05+(Math.random()-.5)*.3;const len=Math.hypot(dx,dy);ball.vx=dx/len*520;ball.vy=dy/len*520;document.getElementById('action').classList.remove('show')}}
+document.getElementById('play').onclick=()=>{document.getElementById('intro').classList.add('hidden');if(!started){started=true;resetMatch()}paused=false};
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v)}
+let last=performance.now(),touch={x:0,y:0,active:false};
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');function stickMove(e){let t=e.touches?e.touches[0]:e,r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=t.clientX-cx,dy=t.clientY-cy,l=Math.hypot(dx,dy),m=44;if(l>m){dx=dx/l*m;dy=dy/l*m}knob.style.transform=`translate(${dx}px,${dy}px)`;touch.x=dx/m;touch.y=dy/m;touch.active=true}stick.addEventListener('touchstart',stickMove,{passive:true});stick.addEventListener('touchmove',stickMove,{passive:true});stick.addEventListener('touchend',()=>{touch.x=touch.y=0;touch.active=false;knob.style.transform='translate(0,0)'},{passive:true});document.getElementById('boost').addEventListener('touchstart',e=>{e.preventDefault();shoot()},{passive:false});
+function update(dt){if(!started||paused)return;time-=dt;if(time<=0){time=0;paused=true;document.querySelector('.card h1').innerHTML=hs>as?'VICTORY!':hs<as?'GOOD GAME':'DRAW!';document.querySelector('.card p').textContent=`Final score ${hs} : ${as}`;document.querySelector('.play').textContent='PLAY AGAIN';document.getElementById('intro').classList.remove('hidden')}
+ let p=players[0];let mx=(keys.d?1:0)-(keys.a?1:0)+(touch.active?touch.x:0),my=(keys.s?1:0)-(keys.w?1:0)+(touch.active?touch.y:0);let ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}p.vx+=mx*1100*dt;p.vy+=my*1100*dt;p.vx*=.86;p.vy*=.86;if(Math.abs(mx)+Math.abs(my)>0)p.a=Math.atan2(my,mx);p.x+=p.vx*dt;p.y+=p.vy*dt;
+ for(let i=1;i<players.length;i++){let q=players[i],target=ball.owner?ball:ball;if(q.team==='teal')target={x:ball.x,y:ball.y};else target={x:ball.x,y:ball.y};let dx=target.x-q.x,dy=target.y-q.y,l=Math.hypot(dx,dy)||1;let speed=q.team==='teal'?82:88;q.vx+=dx/l*speed*dt*7;q.vy+=dy/l*speed*dt*7;q.vx*=.94;q.vy*=.94;q.x+=q.vx*dt;q.y+=q.vy*dt;q.a=Math.atan2(q.vy,q.vx)}
+ for(let q of players){q.x=clamp(q.x,-520,520);q.y=clamp(q.y,-250,250);if(!ball.owner&&dist(q,ball)<30){ball.owner=q}}
+ if(ball.owner){let q=ball.owner;ball.x=q.x+Math.cos(q.a)*31;ball.y=q.y+Math.sin(q.a)*31;if(q.team==='teal'&&q.ai){let dx=-520-ball.x,dy=(q.y>0?-1:1)*0-ball.y,l=Math.hypot(dx,dy)||1;if(Math.random()<.015){ball.owner=null;ball.vx=dx/l*560;ball.vy=dy/l*560}}else if(q.team==='red'&&q.ai&&q.x>80){ball.owner=null;ball.vx=560;ball.vy=(Math.random()-.5)*180}}
+ else{ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.vx*=.995;ball.vy*=.995;ball.x=clamp(ball.x,-540,540);ball.y=clamp(ball.y,-270,270);if(Math.abs(ball.x)>520&&Math.abs(ball.y)<86){if(ball.x>0)hs++;else as++;updateScore();resetBall();paused=true;setTimeout(()=>paused=false,900)}}
+ if(dist(players[0],ball)<38&&ball.owner===null)document.getElementById('action').classList.add('show');else if(ball.owner!==players[0])document.getElementById('action').classList.remove('show');
+}
+function project(x,y,z=0){let sx=W/2+x*(Math.min(W/1100,H/650));let sy=H/2+y*(Math.min(W/1100,H/650))+55;return [sx,sy]}
+function ellipse(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
+function draw(){ctx.clearRect(0,0,W,H);const sc=Math.min(W/1100,H/650);const cx=W/2,cy=H/2+55;
+ ctx.fillStyle='#10251b';ctx.fillRect(0,0,W,H);ctx.fillStyle='#163428';ctx.fillRect(0,0,W,H*.5);ctx.strokeStyle='rgba(255,255,255,.018)';ctx.lineWidth=1;for(let y=-300;y<300;y+=45){ctx.beginPath();ctx.moveTo(cx-570*sc,cy+y*sc);ctx.lineTo(cx+570*sc,cy+y*sc);ctx.stroke()}for(let x=-550;x<550;x+=50){ctx.beginPath();ctx.moveTo(cx+x*sc,cy-300*sc);ctx.lineTo(cx+x*sc,cy+300*sc);ctx.stroke()}
+ ctx.save();ctx.translate(cx,cy);ctx.scale(sc,sc);
+ ctx.fillStyle='#1d5a3d';ctx.fillRect(-510,-260,1020,520);ctx.fillStyle='#205f43';for(let x=-510;x<510;x+=100)ctx.fillRect(x,-260,50,520);
+ ctx.strokeStyle='rgba(238,246,235,.82)';ctx.lineWidth=3;ctx.strokeRect(-510,-260,1020,520);ctx.beginPath();ctx.moveTo(0,-260);ctx.lineTo(0,260);ctx.stroke();ctx.beginPath();ctx.arc(0,0,88,0,Math.PI*2);ctx.stroke();ctx.fillStyle='rgba(232,243,82,.12)';ctx.fill();
+ ctx.lineWidth=5;ctx.strokeStyle='rgba(238,246,235,.9)';ctx.strokeRect(-510,-86,44,172);ctx.strokeRect(466,-86,44,172);ctx.fillStyle='rgba(235,243,236,.08)';ctx.fillRect(-510,-86,44,172);ctx.fillRect(466,-86,44,172);
+ ctx.restore();
+ for(let q of players){let [x,y]=project(q.x,q.y);let size=sc*30;ellipse(x,y+size*.65,size*1.15,size*.42,'rgba(0,0,0,.22)');ctx.save();ctx.translate(x,y);ctx.rotate(q.a);ellipse(0,0,size*.9,size*.75,'rgba(12,18,15,.75)');ellipse(0,0,size*.72,size*.58,q.team==='red'?red:teal);ctx.fillStyle='#dce8e2';ctx.beginPath();ctx.arc(-size*.2,-size*.2,size*.16,0,Math.PI*2);ctx.fill();ctx.fillStyle='#17221d';ctx.fillRect(-size*.48,-size*.25,size*.36,size*.5);ctx.restore();ellipse(x-size*.1,y-size*.48,size*.25,size*.18,'#dcae8c')}
+ let [bx,by]=project(ball.x,ball.y);ellipse(bx,by+8*sc,16*sc,7*sc,'rgba(0,0,0,.28)');ctx.beginPath();ctx.arc(bx,by,ball.r*sc,0,Math.PI*2);ctx.fillStyle='#f1f5df';ctx.fill();ctx.strokeStyle='#8da09a';ctx.lineWidth=1;ctx.stroke();ctx.beginPath();ctx.moveTo(bx-7*sc,by-10*sc);ctx.quadraticCurveTo(bx,by-2*sc,bx+8*sc,by-11*sc);ctx.stroke();
+}
+function loop(now){let dt=Math.min((now-last)/1000,.033);last=now;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script></body></html>
